@@ -2,7 +2,7 @@
 
 Página para coletor de dados Android: o operador entra com usuário e PIN, escolhe a
 transportadora e escaneia os pacotes. Cada leitura vai para uma planilha do Google
-(data/hora, login, transportadora, código).
+(data/hora do bipe, login, transportadora, código, turno).
 
 - **Verde** "✓ enviado": gravado na planilha.
 - **Vermelho**: código vazio, código repetido em seguida, transportadora não escolhida,
@@ -19,7 +19,8 @@ Versão de demonstração: página estática no GitHub Pages + Apps Script na pl
 ### 1. Planilha
 1. Crie uma planilha no Google Sheets com duas abas (nomes exatos):
    - `Usuarios` — linha 1: `login | pin`; depois um operador por linha (ex.: `ana | 1234`).
-   - `Leituras` — linha 1: `data/hora | login | transportadora | código`.
+   - `Leituras` — linha 1: `data/hora do bipe | login | transportadora | código | turno`.
+   - **Arquivo → Configurações → Fuso horário: (GMT-03:00) São Paulo**, para a hora sair certa.
 2. Os PINs ficam só na planilha, nunca neste repositório.
 
 ### 2. Apps Script

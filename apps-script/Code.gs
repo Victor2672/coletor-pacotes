@@ -1,5 +1,5 @@
 // Cole este arquivo no Apps Script da planilha (Extensões > Apps Script).
-// Abas necessárias: "Usuarios" (login | pin) e "Leituras" (data/hora | login | transportadora | código).
+// Abas necessárias: "Usuarios" (login | pin) e "Leituras" (data/hora do bipe | login | transportadora | código | turno).
 
 function tratar(dados, usuarios) {
   const login = String(dados.login || '').trim();
@@ -14,8 +14,12 @@ function tratar(dados, usuarios) {
   const transportadora = String(dados.transportadora || '').trim();
   if (!codigo) return { ok: false, erro: 'Código vazio' };
   if (!transportadora) return { ok: false, erro: 'Escolha a transportadora' };
+  // Hora do bipe vem do coletor (leitura pode ter ficado na fila); inválida = hora de chegada.
+  const bipe = new Date(dados.bipadoEm);
+  const quando = isNaN(bipe.getTime()) ? new Date() : bipe;
+  const turno = dados.turno === 'T1' || dados.turno === 'T2' ? dados.turno : '';
   // Apóstrofo: o Sheets guarda como texto (não perde zeros à esquerda nem vira fórmula).
-  return { ok: true, linha: [new Date(), login, transportadora, "'" + codigo] };
+  return { ok: true, linha: [quando, login, transportadora, "'" + codigo, turno] };
 }
 
 function doPost(e) {

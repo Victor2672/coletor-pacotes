@@ -169,8 +169,8 @@
     if (!sessao.transportadora) return mostrar('✗ Escolha a transportadora', 'erro');
     if (!v.ok) return mostrar('✗ ' + v.erro, 'erro');
     ultimo = v.codigo;
-    fila.adicionar({ acao: 'leitura', login: sessao.login, pin: sessao.pin, transportadora: sessao.transportadora, codigo: v.codigo });
     const agora = new Date();
+    fila.adicionar({ acao: 'leitura', login: sessao.login, pin: sessao.pin, transportadora: sessao.transportadora, codigo: v.codigo, bipadoEm: agora.toISOString(), turno: Fila.turno(agora) });
     historico.adicionar({ codigo: v.codigo, transportadora: sessao.transportadora, hora: agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), turno: Fila.turno(agora) });
     mostrarHistorico();
     atualizarFila();

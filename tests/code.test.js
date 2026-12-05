@@ -18,11 +18,21 @@ test('leitura sem código ou transportadora dá erro', () => {
   assert.equal(tratar({ ...base, transportadora: '', codigo: 'X1' }, usuarios).ok, false);
 });
 
-test('leitura válida devolve linha de 4 colunas', () => {
-  const r = tratar({ acao: 'leitura', login: 'ana', pin: '1234', transportadora: 'Jadlog', codigo: ' BR123 ' }, usuarios);
+test('leitura válida devolve linha de 5 colunas com hora do bipe e turno', () => {
+  const r = tratar({ acao: 'leitura', login: 'ana', pin: '1234', transportadora: 'Jadlog', codigo: ' BR123 ', bipadoEm: '2026-12-05T18:30:00.000Z', turno: 'T2' }, usuarios);
   assert.equal(r.ok, true);
-  assert.ok(r.linha[0] instanceof Date);
-  assert.deepEqual(r.linha.slice(1), ['ana', 'Jadlog', "'BR123"]);
+  assert.equal(r.linha[0].toISOString(), '2026-12-05T18:30:00.000Z');
+  assert.deepEqual(r.linha.slice(1), ['ana', 'Jadlog', "'BR123", 'T2']);
+});
+
+test('hora do bipe inválida ou ausente usa a hora do servidor; turno fora de T1/T2 fica vazio', () => {
+  const base = { acao: 'leitura', login: 'ana', pin: '1234', transportadora: 'Jadlog', codigo: 'X' };
+  const antes = Date.now();
+  for (const extra of [{}, { bipadoEm: 'lixo', turno: '=HACK()' }]) {
+    const r = tratar({ ...base, ...extra }, usuarios);
+    assert.ok(r.linha[0].getTime() >= antes);
+    assert.equal(r.linha[4], '');
+  }
 });
 
 test('ação desconhecida dá erro', () => {
