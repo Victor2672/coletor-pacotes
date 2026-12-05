@@ -18,6 +18,10 @@
   #msg.ok { background: #16a34a; color: #fff; }
   #msg.erro { background: #dc2626; color: #fff; }
   .info { display: flex; justify-content: space-between; color: #556; margin-top: 12px; }
+  #ultimos { margin-top: 12px; background: #fff; border-radius: 10px; max-height: 45vh; overflow-y: auto; }
+  #ultimos table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  #ultimos th { position: sticky; top: 0; background: #e6eaf1; text-align: left; padding: 8px 6px; }
+  #ultimos td { padding: 8px 6px; border-top: 1px solid #e6eaf1; word-break: break-all; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -40,6 +44,13 @@
     <!-- inputmode=none: o leitor do coletor escreve sozinho, sem abrir o teclado na tela -->
     <input id="codigo" inputmode="none" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Escaneie o pacote">
     <div class="info"><span id="quem"></span><span id="fila">na fila: 0</span></div>
+    <div id="ultimos">
+      <table>
+        <caption hidden>Últimos 50 pacotes escaneados</caption>
+        <thead><tr><th>Código</th><th>Transp.</th><th>Hora</th><th>Turno</th></tr></thead>
+        <tbody id="listaUltimos"></tbody>
+      </table>
+    </div>
     <button type="button" class="secundario" id="sair">Sair</button>
   </form>
 
@@ -69,6 +80,16 @@
   }
 
   const fila = Fila.criarFila(localStorage, chamar);
+  const historico = Fila.criarHistorico(localStorage);
+
+  function mostrarHistorico() {
+    const corpo = $('listaUltimos');
+    corpo.textContent = '';
+    historico.listar().forEach(h => {
+      const tr = corpo.insertRow();
+      [h.codigo, h.transportadora, h.hora, h.turno].forEach(v => { tr.insertCell().textContent = v; });
+    });
+  }
 
   function mostrar(texto, tipo) {
     $('msg').textContent = texto;
@@ -84,6 +105,7 @@
       $('quem').textContent = 'Usuário: ' + sessao.login;
       $('transportadora').value = sessao.transportadora || '';
       atualizarFila();
+      mostrarHistorico();
       ($('transportadora').value ? $('codigo') : $('transportadora')).focus();
     } else {
       $('login').focus();
@@ -148,6 +170,9 @@
     if (!v.ok) return mostrar('✗ ' + v.erro, 'erro');
     ultimo = v.codigo;
     fila.adicionar({ acao: 'leitura', login: sessao.login, pin: sessao.pin, transportadora: sessao.transportadora, codigo: v.codigo });
+    const agora = new Date();
+    historico.adicionar({ codigo: v.codigo, transportadora: sessao.transportadora, hora: agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), turno: Fila.turno(agora) });
+    mostrarHistorico();
     atualizarFila();
     enviarFila(v.codigo);
   });

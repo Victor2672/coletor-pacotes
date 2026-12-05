@@ -7,6 +7,8 @@ transportadora e escaneia os pacotes. Cada leitura vai para uma planilha do Goog
 - **Verde** "✓ enviado": gravado na planilha.
 - **Vermelho**: código vazio, código repetido em seguida, transportadora não escolhida,
   login inválido ou sem conexão.
+- **Últimos 50 pacotes** aparecem numa lista na tela (código, transportadora, hora,
+  turno). Turno pela hora do coletor: antes das 15:00 = **T1**, a partir das 15:00 = **T2**.
 - **Sem internet?** As leituras ficam guardadas no coletor ("na fila: N") e são
   enviadas sozinhas quando a rede voltar, mesmo se a página for recarregada.
 

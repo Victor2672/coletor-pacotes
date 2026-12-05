@@ -49,7 +49,18 @@
     };
   }
 
-  const api = { validar, criarFila };
+  // Turno pela hora do coletor: 15:00 em diante = T2.
+  function turno(data) { return data.getHours() >= 15 ? 'T2' : 'T1'; }
+
+  function criarHistorico(storage, max = 50) {
+    const listar = () => JSON.parse(storage.getItem('historico-coletor') || '[]');
+    return {
+      listar,
+      adicionar(item) { storage.setItem('historico-coletor', JSON.stringify([item].concat(listar()).slice(0, max))); },
+    };
+  }
+
+  const api = { validar, criarFila, turno, criarHistorico };
   if (typeof module !== 'undefined') module.exports = api;
   else window.Fila = api;
 })();

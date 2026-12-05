@@ -71,3 +71,22 @@ test('remover(filtro) tira de uma vez os itens com PIN antigo e devolve quantos'
   assert.equal(f.remover(it => it.login === 'ana' && it.pin === '1'), 2);
   assert.equal(f.tamanho(), 1);
 });
+
+const { turno, criarHistorico } = require('../fila.js');
+
+test('turno: a partir das 15:00 é T2, antes é T1', () => {
+  assert.equal(turno(new Date(2026, 11, 5, 14, 59)), 'T1');
+  assert.equal(turno(new Date(2026, 11, 5, 15, 0)), 'T2');
+  assert.equal(turno(new Date(2026, 11, 5, 23, 30)), 'T2');
+  assert.equal(turno(new Date(2026, 11, 5, 6, 0)), 'T1');
+});
+
+test('histórico guarda só os 50 últimos, mais novo primeiro, e persiste', () => {
+  const s = storageFalso();
+  const h = criarHistorico(s);
+  for (let i = 1; i <= 55; i++) h.adicionar({ codigo: 'C' + i });
+  const l = criarHistorico(s).listar();
+  assert.equal(l.length, 50);
+  assert.equal(l[0].codigo, 'C55');
+  assert.equal(l[49].codigo, 'C6');
+});
