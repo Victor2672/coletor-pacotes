@@ -43,7 +43,7 @@ test('rede caída mantém item e para', async () => {
 test('{ok:false} remove item e marca fatal', async () => {
   const f = criarFila(storageFalso(), async () => ({ ok: false, erro: 'Login inválido' }));
   f.adicionar({ codigo: 'A' }); f.adicionar({ codigo: 'B' });
-  assert.deepEqual(await f.processar(), { enviados: 0, erro: 'Login inválido', fatal: true });
+  assert.deepEqual(await f.processar(), { enviados: 0, erro: 'Login inválido', fatal: true, item: { codigo: 'A' } });
   assert.equal(f.tamanho(), 1);
 });
 
@@ -60,5 +60,14 @@ test('erro passageiro da planilha (tentarDeNovo) mantém item', async () => {
   f.adicionar({ codigo: 'A' });
   const r = await f.processar();
   assert.equal(r.fatal, undefined);
+  assert.equal(f.tamanho(), 1);
+});
+
+test('remover(filtro) tira de uma vez os itens com PIN antigo e devolve quantos', () => {
+  const f = criarFila(storageFalso(), async () => ({ ok: true }));
+  f.adicionar({ login: 'ana', pin: '1', codigo: 'A' });
+  f.adicionar({ login: 'bia', pin: '2', codigo: 'B' });
+  f.adicionar({ login: 'ana', pin: '1', codigo: 'C' });
+  assert.equal(f.remover(it => it.login === 'ana' && it.pin === '1'), 2);
   assert.equal(f.tamanho(), 1);
 });
