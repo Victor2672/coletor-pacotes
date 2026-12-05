@@ -54,3 +54,11 @@ test('processar concorrente não envia duas vezes', async () => {
   await Promise.all([f.processar(), f.processar()]);
   assert.deepEqual(enviados, ['A']);
 });
+
+test('erro passageiro da planilha (tentarDeNovo) mantém item', async () => {
+  const f = criarFila(storageFalso(), async () => ({ ok: false, erro: 'Erro na planilha: ocupada', tentarDeNovo: true }));
+  f.adicionar({ codigo: 'A' });
+  const r = await f.processar();
+  assert.equal(r.fatal, undefined);
+  assert.equal(f.tamanho(), 1);
+});

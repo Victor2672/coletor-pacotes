@@ -23,6 +23,7 @@
         } catch (e) {
           return { enviados, erro: e.message || 'Falha de rede' }; // item fica na fila
         }
+        if (!r.ok && r.tentarDeNovo) return { enviados, erro: r.erro }; // item fica na fila
         gravar(ler().slice(1));
         if (!r.ok) return { enviados, erro: r.erro || 'Erro na planilha', fatal: true };
         enviados++;
