@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coletor de pacotes</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f2f4f7; color: #1d2433; }
+  main { max-width: 480px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.3rem; margin: 8px 0 16px; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  input, select, button { width: 100%; font-size: 1.2rem; padding: 14px; border-radius: 10px; border: 2px solid #c5ccd8; background: #fff; }
+  input:focus, select:focus { outline: none; border-color: #2563eb; }
+  button { background: #2563eb; color: #fff; border: 0; font-weight: 700; margin-top: 16px; }
+  button.secundario { background: transparent; color: #2563eb; border: 2px solid #2563eb; }
+  #msg { margin-top: 16px; padding: 18px; border-radius: 10px; font-size: 1.3rem; font-weight: 700; text-align: center; min-height: 64px; word-break: break-all; }
+  #msg.ok { background: #16a34a; color: #fff; }
+  #msg.erro { background: #dc2626; color: #fff; }
+  .info { display: flex; justify-content: space-between; color: #556; margin-top: 12px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Coletor de pacotes</h1>
+
+  <form id="telaLogin">
+    <label for="login">Usuário</label>
+    <input id="login" autocomplete="username" autocapitalize="none" required>
+    <label for="pin">PIN</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" required>
+    <button>Entrar</button>
+  </form>
+
+  <form id="telaLeitura" hidden>
+    <label for="transportadora">Transportadora</label>
+    <select id="transportadora"></select>
+    <label for="codigo">Código de barras</label>
+    <!-- inputmode=none: o leitor do coletor escreve sozinho, sem abrir o teclado na tela -->
+    <input id="codigo" inputmode="none" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Escaneie o pacote">
+    <div class="info"><span id="quem"></span><span id="fila">na fila: 0</span></div>
+    <button type="button" class="secundario" id="sair">Sair</button>
+  </form>
+
+  <div id="msg" role="status" aria-live="assertive"></div>
+</main>
+
+<script src="fila.js"></script>
+<script>
+  // Cole aqui a URL do Web App do Apps Script (veja o README).
+  const URL_SCRIPT = 'COLE_A_URL_DO_APPS_SCRIPT_AQUI';
+  const TRANSPORTADORAS = ['Correios', 'Jadlog', 'Loggi', 'Mercado Envios', 'Shopee', 'Total Express'];
+
+  const $ = id => document.getElementById(id);
+  let sessao = JSON.parse(sessionStorage.getItem('sessao') || 'null');
+  let ultimo = null;
+
+  async function chamar(dados) {
+    const r = await fetch(URL_SCRIPT, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(dados), signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error('Falha de envio (' + r.status + ')');
+    return r.json();
+  }
+
+  const fila = Fila.criarFila(localStorage, chamar);
+
+  function mostrar(texto, tipo) {
+    $('msg').textContent = texto;
+    $('msg').className = tipo;
+  }
+
+  function atualizarFila() { $('fila').textContent = 'na fila: ' + fila.tamanho(); }
+
+  function mostrarTela() {
+    $('telaLogin').hidden = !!sessao;
+    $('telaLeitura').hidden = !sessao;
+    if (sessao) {
+      $('quem').textContent = 'Usuário: ' + sessao.login;
+      $('transportadora').value = sessao.transportadora || '';
+      atualizarFila();
+      ($('transportadora').value ? $('codigo') : $('transportadora')).focus();
+    } else {
+      $('login').focus();
+    }
+  }
+
+  async function enviarFila(codigo) {
+    const r = await fila.processar();
+    atualizarFila();
+    if (r.fatal) {
+      mostrar('✗ Não gravado: ' + r.erro, 'erro');
+      if (r.erro === 'Login inválido') { sessao = null; sessionStorage.removeItem('sessao'); mostrarTela(); }
+    } else if (r.erro) {
+      if (codigo) mostrar('✗ Sem conexão — guardado na fila (' + fila.tamanho() + ')', 'erro');
+    } else if (codigo) {
+      mostrar('✓ enviado ' + codigo, 'ok');
+    } else if (r.enviados) {
+      mostrar('✓ fila enviada (' + r.enviados + ')', 'ok');
+    }
+  }
+
+  TRANSPORTADORAS.forEach(t => $('transportadora').add(new Option(t, t)));
+  $('transportadora').insertBefore(new Option('Escolha…', ''), $('transportadora').firstChild);
+
+  $('telaLogin').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const dados = { acao: 'login', login: $('login').value.trim(), pin: $('pin').value.trim() };
+    mostrar('Entrando…', '');
+    try {
+      const r = await chamar(dados);
+      if (!r.ok) return mostrar('✗ ' + r.erro, 'erro');
+      sessao = { login: dados.login, pin: dados.pin };
+      sessionStorage.setItem('sessao', JSON.stringify(sessao));
+      $('pin').value = '';
+      mostrar('', '');
+      mostrarTela();
+    } catch (e) {
+      mostrar('✗ Sem conexão com a planilha', 'erro');
+    }
+  });
+
+  $('transportadora').addEventListener('change', () => {
+    sessao.transportadora = $('transportadora').value;
+    sessionStorage.setItem('sessao', JSON.stringify(sessao));
+    $('codigo').focus();
+  });
+
+  // O leitor manda Enter no fim do código: isso envia o formulário.
+  $('telaLeitura').addEventListener('submit', ev => {
+    ev.preventDefault();
+    const v = Fila.validar($('codigo').value, ultimo);
+    $('codigo').value = '';
+    if (!sessao.transportadora) return mostrar('✗ Escolha a transportadora', 'erro');
+    if (!v.ok) return mostrar('✗ ' + v.erro, 'erro');
+    ultimo = v.codigo;
+    fila.adicionar({ acao: 'leitura', login: sessao.login, pin: sessao.pin, transportadora: sessao.transportadora, codigo: v.codigo });
+    atualizarFila();
+    enviarFila(v.codigo);
+  });
+
+  $('sair').addEventListener('click', () => {
+    sessao = null; ultimo = null;
+    sessionStorage.removeItem('sessao');
+    mostrar('', '');
+    mostrarTela();
+  });
+
+  // Toque fora do campo não pode tirar o foco do leitor.
+  document.addEventListener('click', ev => {
+    if (sessao && !['SELECT', 'BUTTON', 'OPTION'].includes(ev.target.tagName)) $('codigo').focus();
+  });
+
+  setInterval(() => fila.tamanho() && enviarFila(), 10000);
+  window.addEventListener('online', () => enviarFila());
+
+  mostrarTela();
+  if (fila.tamanho()) enviarFila();
+</script>
+</body>
+</html>
