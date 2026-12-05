@@ -1,0 +1,56 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { validar, criarFila } = require('../fila.js');
+
+function storageFalso() {
+  const d = {};
+  return { getItem: k => (k in d ? d[k] : null), setItem: (k, v) => { d[k] = String(v); } };
+}
+
+test('validar: vazio, espaços, repetido', () => {
+  assert.deepEqual(validar('   ', null), { ok: false, erro: 'Código vazio' });
+  assert.deepEqual(validar('  ABC\n', null), { ok: true, codigo: 'ABC' });
+  assert.deepEqual(validar('ABC', 'ABC'), { ok: false, erro: 'Código repetido' });
+  assert.deepEqual(validar('XYZ', 'ABC'), { ok: true, codigo: 'XYZ' });
+});
+
+test('fila envia em ordem e esvazia', async () => {
+  const enviados = [];
+  const f = criarFila(storageFalso(), async it => { enviados.push(it.codigo); return { ok: true }; });
+  f.adicionar({ codigo: 'A' }); f.adicionar({ codigo: 'B' });
+  assert.deepEqual(await f.processar(), { enviados: 2 });
+  assert.deepEqual(enviados, ['A', 'B']);
+  assert.equal(f.tamanho(), 0);
+});
+
+test('fila persiste entre instâncias (recarregar página)', () => {
+  const s = storageFalso();
+  criarFila(s, async () => ({ ok: true })).adicionar({ codigo: 'A' });
+  assert.equal(criarFila(s, async () => ({ ok: true })).tamanho(), 1);
+});
+
+test('rede caída mantém item e para', async () => {
+  let chamadas = 0;
+  const f = criarFila(storageFalso(), async () => { chamadas++; throw new Error('offline'); });
+  f.adicionar({ codigo: 'A' }); f.adicionar({ codigo: 'B' });
+  const r = await f.processar();
+  assert.equal(r.enviados, 0);
+  assert.match(r.erro, /offline/);
+  assert.equal(chamadas, 1);
+  assert.equal(f.tamanho(), 2);
+});
+
+test('{ok:false} remove item e marca fatal', async () => {
+  const f = criarFila(storageFalso(), async () => ({ ok: false, erro: 'Login inválido' }));
+  f.adicionar({ codigo: 'A' }); f.adicionar({ codigo: 'B' });
+  assert.deepEqual(await f.processar(), { enviados: 0, erro: 'Login inválido', fatal: true });
+  assert.equal(f.tamanho(), 1);
+});
+
+test('processar concorrente não envia duas vezes', async () => {
+  const enviados = [];
+  const f = criarFila(storageFalso(), async it => { enviados.push(it.codigo); await new Promise(r => setTimeout(r, 5)); return { ok: true }; });
+  f.adicionar({ codigo: 'A' });
+  await Promise.all([f.processar(), f.processar()]);
+  assert.deepEqual(enviados, ['A']);
+});
