@@ -11,6 +11,8 @@ transportadora e escaneia os pacotes. Cada leitura vai para uma planilha do Goog
   turno). Turno pela hora do coletor: antes das 15:00 = **T1**, a partir das 15:00 = **T2**.
 - **Sem internet?** As leituras ficam guardadas no coletor ("na fila: N") e são
   enviadas sozinhas quando a rede voltar, mesmo se a página for recarregada.
+- **Botão "Enviar tudo para a planilha (N)"**: força o envio da fila na hora (ex.: fim do
+  turno). Fila vazia → "Nada pendente"; sem internet → vermelho, tente de novo.
 
 Versão de demonstração: página estática no GitHub Pages + Apps Script na planilha.
 

@@ -60,6 +60,8 @@
     <!-- inputmode=none: o leitor do coletor escreve sozinho, sem abrir o teclado na tela -->
     <input id="codigo" inputmode="none" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Escaneie o pacote">
     <div class="info"><span id="quem"></span><span id="fila">na fila: 0</span></div>
+    <!-- Envio manual: força subir agora tudo o que está na fila (ex.: fim do turno). -->
+    <button type="button" id="enviarTudo">Enviar tudo para a planilha (0)</button>
     <!-- Últimos 50 pacotes bipados neste aparelho (preenchida por mostrarHistorico). -->
     <div id="ultimos">
       <table>
@@ -125,7 +127,11 @@
     $('msg').className = tipo;
   }
 
-  function atualizarFila() { $('fila').textContent = 'na fila: ' + fila.tamanho(); }
+  // Atualiza o contador "na fila: N" e o número no botão de envio manual.
+  function atualizarFila() {
+    $('fila').textContent = 'na fila: ' + fila.tamanho();
+    $('enviarTudo').textContent = 'Enviar tudo para a planilha (' + fila.tamanho() + ')';
+  }
 
   // Decide qual tela aparece (login ou leitura) e onde fica o cursor.
   function mostrarTela() {
@@ -145,7 +151,8 @@
   // enviarFila(codigo): tenta esvaziar a fila e mostra o resultado.
   //   codigo informado = chamado logo após um bipe (mostra "✓ enviado CÓDIGO");
   //   sem codigo       = chamado pelo timer/volta da internet (mostra "✓ fila enviada (N)").
-  async function enviarFila(codigo) {
+  //   manual = true    = botão "Enviar tudo": mostra o erro em vermelho (o timer fica calado).
+  async function enviarFila(codigo, manual) {
     const r = await fila.processar();
     atualizarFila();
     if (r.fatal && r.erro === 'Login inválido') {
@@ -161,6 +168,7 @@
       mostrar('✗ Não gravado: ' + r.erro, 'erro');
     } else if (r.erro) {
       if (codigo) mostrar('✗ Sem conexão — guardado na fila (' + fila.tamanho() + ')', 'erro');
+      else if (manual) mostrar('✗ Sem conexão — ' + fila.tamanho() + ' na fila, tente de novo', 'erro');
     } else if (codigo) {
       mostrar('✓ enviado ' + codigo, 'ok');
     } else if (r.enviados) {
@@ -213,6 +221,13 @@
     mostrarHistorico();
     atualizarFila();
     enviarFila(v.codigo);
+  });
+
+  // Botão "Enviar tudo para a planilha": tenta esvaziar a fila agora.
+  $('enviarTudo').addEventListener('click', async () => {
+    if (!fila.tamanho()) mostrar('✓ Nada pendente: tudo já está na planilha', 'ok');
+    else { mostrar('Enviando ' + fila.tamanho() + '…', ''); await enviarFila(undefined, true); }
+    $('codigo').focus(); // volta o cursor para continuar bipando
   });
 
   // Sair: esquece o login deste aparelho. A fila continua e será enviada.
