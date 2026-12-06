@@ -1,10 +1,22 @@
 <!DOCTYPE html>
+<!--
+  index.html — a tela que abre no navegador do coletor.
+
+  Fluxo:
+    1. Tela de login (usuário + PIN) — conferido na aba "Usuarios" da planilha.
+    2. Tela de leitura — escolhe a transportadora e bipa os pacotes.
+       Cada bipe: valida -> entra na fila do aparelho -> é enviado à planilha.
+    3. Mensagem verde (enviado) ou vermelha (erro) e a lista dos últimos 50.
+
+  A regra da fila fica em fila.js; o que roda na planilha fica em apps-script/Code.gs.
+-->
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Coletor de pacotes</title>
 <style>
+  /* Visual pensado para tela pequena de coletor: campos e botões grandes. */
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, sans-serif; background: #f2f4f7; color: #1d2433; }
   main { max-width: 480px; margin: 0 auto; padding: 16px; }
@@ -14,10 +26,12 @@
   input:focus, select:focus { outline: none; border-color: #2563eb; }
   button { background: #2563eb; color: #fff; border: 0; font-weight: 700; margin-top: 16px; }
   button.secundario { background: transparent; color: #2563eb; border: 2px solid #2563eb; }
+  /* Caixa de mensagem: verde (.ok) quando enviou, vermelha (.erro) quando falhou. */
   #msg { margin-top: 16px; padding: 18px; border-radius: 10px; font-size: 1.3rem; font-weight: 700; text-align: center; min-height: 64px; word-break: break-all; }
   #msg.ok { background: #16a34a; color: #fff; }
   #msg.erro { background: #dc2626; color: #fff; }
   .info { display: flex; justify-content: space-between; color: #556; margin-top: 12px; }
+  /* Lista dos últimos 50: rola dentro da própria caixa, cabeçalho fixo. */
   #ultimos { margin-top: 12px; background: #fff; border-radius: 10px; max-height: 45vh; overflow-y: auto; }
   #ultimos table { width: 100%; border-collapse: collapse; font-size: .95rem; }
   #ultimos th { position: sticky; top: 0; background: #e6eaf1; text-align: left; padding: 8px 6px; }
@@ -29,6 +43,7 @@
 <main>
   <h1>Coletor de pacotes</h1>
 
+  <!-- Tela 1: login. Aparece enquanto ninguém entrou. -->
   <form id="telaLogin">
     <label for="login">Usuário</label>
     <input id="login" autocomplete="username" autocapitalize="none" required>
@@ -37,6 +52,7 @@
     <button>Entrar</button>
   </form>
 
+  <!-- Tela 2: leitura. `hidden` = começa escondida; aparece após o login. -->
   <form id="telaLeitura" hidden>
     <label for="transportadora">Transportadora</label>
     <select id="transportadora"></select>
@@ -44,6 +60,7 @@
     <!-- inputmode=none: o leitor do coletor escreve sozinho, sem abrir o teclado na tela -->
     <input id="codigo" inputmode="none" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Escaneie o pacote">
     <div class="info"><span id="quem"></span><span id="fila">na fila: 0</span></div>
+    <!-- Últimos 50 pacotes bipados neste aparelho (preenchida por mostrarHistorico). -->
     <div id="ultimos">
       <table>
         <caption hidden>Últimos 50 pacotes escaneados</caption>
@@ -54,19 +71,27 @@
     <button type="button" class="secundario" id="sair">Sair</button>
   </form>
 
+  <!-- Mensagem verde/vermelha. aria-live: leitores de tela anunciam a mudança. -->
   <div id="msg" role="status" aria-live="assertive"></div>
 </main>
 
+<!-- Carrega as regras (validar, fila, turno, histórico) como `Fila`. -->
 <script src="fila.js"></script>
 <script>
   // Cole aqui a URL do Web App do Apps Script (veja o README).
   const URL_SCRIPT = 'COLE_A_URL_DO_APPS_SCRIPT_AQUI';
   const TRANSPORTADORAS = ['Correios', 'Jadlog', 'Loggi', 'Mercado Envios', 'Shopee', 'Total Express'];
 
+  // Atalho: $('codigo') = o elemento com id="codigo".
   const $ = id => document.getElementById(id);
+  // Quem está logado neste aparelho: { login, pin, transportadora }.
+  // sessionStorage: some ao fechar a aba (o operador precisa entrar de novo).
   let sessao = JSON.parse(sessionStorage.getItem('sessao') || 'null');
+  // Último código aceito, para barrar o mesmo código bipado duas vezes seguidas.
   let ultimo = null;
 
+  // chamar(dados): manda um pedido para a planilha (Apps Script) e devolve a resposta.
+  // Content-Type text/plain: evita uma checagem extra do navegador que o Apps Script não aceita.
   async function chamar(dados) {
     // AbortController + setTimeout em vez de AbortSignal.timeout: WebView de coletor antigo (< Chrome 103) não tem.
     const ctrl = new AbortController();
@@ -79,9 +104,12 @@
     return r.json();
   }
 
+  // A fila guarda as leituras no aparelho (localStorage) e usa chamar() para enviar.
   const fila = Fila.criarFila(localStorage, chamar);
   const historico = Fila.criarHistorico(localStorage);
 
+  // Redesenha a tabela dos últimos 50. textContent (e não innerHTML) para o
+  // código bipado nunca ser interpretado como HTML.
   function mostrarHistorico() {
     const corpo = $('listaUltimos');
     corpo.textContent = '';
@@ -91,6 +119,7 @@
     });
   }
 
+  // Mostra a mensagem grande; tipo 'ok' = verde, 'erro' = vermelho, '' = neutro.
   function mostrar(texto, tipo) {
     $('msg').textContent = texto;
     $('msg').className = tipo;
@@ -98,6 +127,7 @@
 
   function atualizarFila() { $('fila').textContent = 'na fila: ' + fila.tamanho(); }
 
+  // Decide qual tela aparece (login ou leitura) e onde fica o cursor.
   function mostrarTela() {
     $('telaLogin').hidden = !!sessao;
     $('telaLeitura').hidden = !sessao;
@@ -112,6 +142,9 @@
     }
   }
 
+  // enviarFila(codigo): tenta esvaziar a fila e mostra o resultado.
+  //   codigo informado = chamado logo após um bipe (mostra "✓ enviado CÓDIGO");
+  //   sem codigo       = chamado pelo timer/volta da internet (mostra "✓ fila enviada (N)").
   async function enviarFila(codigo) {
     const r = await fila.processar();
     atualizarFila();
@@ -135,9 +168,11 @@
     }
   }
 
+  // Monta a lista de transportadoras; a primeira opção vazia obriga a escolher.
   TRANSPORTADORAS.forEach(t => $('transportadora').add(new Option(t, t)));
   $('transportadora').insertBefore(new Option('Escolha…', ''), $('transportadora').firstChild);
 
+  // Botão Entrar: pergunta à planilha se usuário/PIN existem antes de liberar.
   $('telaLogin').addEventListener('submit', async ev => {
     ev.preventDefault();
     const dados = { acao: 'login', login: $('login').value.trim(), pin: $('pin').value.trim() };
@@ -155,6 +190,7 @@
     }
   });
 
+  // Trocou a transportadora: vale para os próximos bipes; volta o cursor ao campo.
   $('transportadora').addEventListener('change', () => {
     sessao.transportadora = $('transportadora').value;
     sessionStorage.setItem('sessao', JSON.stringify(sessao));
@@ -169,6 +205,8 @@
     if (!sessao.transportadora) return mostrar('✗ Escolha a transportadora', 'erro');
     if (!v.ok) return mostrar('✗ ' + v.erro, 'erro');
     ultimo = v.codigo;
+    // A hora do bipe vai junto, para a planilha registrar quando foi bipado
+    // (e não quando chegou, caso tenha ficado na fila sem internet).
     const agora = new Date();
     fila.adicionar({ acao: 'leitura', login: sessao.login, pin: sessao.pin, transportadora: sessao.transportadora, codigo: v.codigo, bipadoEm: agora.toISOString(), turno: Fila.turno(agora) });
     historico.adicionar({ codigo: v.codigo, transportadora: sessao.transportadora, hora: agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), turno: Fila.turno(agora) });
@@ -177,6 +215,7 @@
     enviarFila(v.codigo);
   });
 
+  // Sair: esquece o login deste aparelho. A fila continua e será enviada.
   $('sair').addEventListener('click', () => {
     sessao = null; ultimo = null;
     sessionStorage.removeItem('sessao');
@@ -189,9 +228,12 @@
     if (sessao && !['SELECT', 'BUTTON', 'OPTION'].includes(ev.target.tagName)) $('codigo').focus();
   });
 
+  // Reenvio automático: a cada 10 s, se houver algo na fila...
   setInterval(() => fila.tamanho() && enviarFila(), 10000);
+  // ...e na hora em que o aparelho avisa que a internet voltou.
   window.addEventListener('online', () => enviarFila());
 
+  // Ao abrir a página: mostra a tela certa e envia o que sobrou na fila.
   mostrarTela();
   if (fila.tamanho()) enviarFila();
 </script>

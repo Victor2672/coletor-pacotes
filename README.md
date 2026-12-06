@@ -14,6 +14,30 @@ transportadora e escaneia os pacotes. Cada leitura vai para uma planilha do Goog
 
 Versão de demonstração: página estática no GitHub Pages + Apps Script na planilha.
 
+## Como o código está organizado
+
+| Arquivo | O que faz |
+|---|---|
+| `index.html` | A tela do coletor: login, transportadora, campo de leitura, mensagens e lista dos últimos 50. |
+| `fila.js` | As regras: valida o código, guarda as leituras numa fila no aparelho e envia uma por vez; calcula o turno; guarda o histórico. |
+| `apps-script/Code.gs` | Roda dentro da planilha Google: confere usuário/PIN e grava cada leitura como uma linha. |
+| `tests/` | Testes automáticos de `fila.js` e `Code.gs` (`node --test tests/*.test.js`). |
+| `docs/` | Desenho do projeto e plano de implementação. |
+
+Caminho de um bipe:
+
+```
+leitor escreve o código + Enter
+  → index.html: validar() (vazio? repetido? transportadora escolhida?)
+  → fila.js: entra na fila salva no aparelho
+  → envio para a URL do Apps Script (um item por vez, na ordem)
+  → Code.gs: confere usuário/PIN → grava linha na aba "Leituras"
+  → resposta ok → sai da fila → mensagem verde
+     (sem internet → fica na fila e reenvia sozinho → mensagem vermelha)
+```
+
+Cada arquivo tem comentários explicando cada parte.
+
 ## Como montar (uma vez)
 
 ### 1. Planilha
