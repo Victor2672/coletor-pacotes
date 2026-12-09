@@ -36,6 +36,8 @@
   #ultimos table { width: 100%; border-collapse: collapse; font-size: .95rem; }
   #ultimos th { position: sticky; top: 0; background: #e6eaf1; text-align: left; padding: 8px 6px; }
   #ultimos td { padding: 8px 6px; border-top: 1px solid #e6eaf1; word-break: break-all; }
+  /* A faixa fica presa no rodapé da tela: com a lista cheia ela não some para baixo. */
+  #msg:not(:empty) { position: sticky; bottom: 8px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -149,7 +151,7 @@
   }
 
   // enviarFila(codigo): tenta esvaziar a fila e mostra o resultado.
-  //   codigo informado = chamado logo após um bipe (mostra "✓ enviado CÓDIGO");
+  //   codigo informado = chamado logo após um bipe (mostra "✓ Código X foi bipado...");
   //   sem codigo       = chamado pelo timer/volta da internet (mostra "✓ fila enviada (N)").
   //   manual = true    = botão "Enviar tudo": mostra o erro em vermelho (o timer fica calado).
   async function enviarFila(codigo, manual) {
@@ -170,7 +172,7 @@
       if (codigo) mostrar('✗ Sem conexão — guardado na fila (' + fila.tamanho() + ')', 'erro');
       else if (manual) mostrar('✗ Sem conexão — ' + fila.tamanho() + ' na fila, tente de novo', 'erro');
     } else if (codigo) {
-      mostrar('✓ enviado ' + codigo, 'ok');
+      mostrar('✓ Código ' + codigo + ' foi bipado e enviado para a planilha', 'ok');
     } else if (r.enviados) {
       mostrar('✓ fila enviada (' + r.enviados + ')', 'ok');
     }

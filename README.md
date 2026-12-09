@@ -4,7 +4,7 @@ Página para coletor de dados Android: o operador entra com usuário e PIN, esco
 transportadora e escaneia os pacotes. Cada leitura vai para uma planilha do Google
 (data/hora do bipe, login, transportadora, código, turno).
 
-- **Verde** "✓ enviado": gravado na planilha.
+- **Verde** "✓ Código X foi bipado e enviado para a planilha": gravado na planilha.
 - **Vermelho**: código vazio, código repetido em seguida, transportadora não escolhida,
   login inválido ou sem conexão.
 - **Últimos 50 pacotes** aparecem numa lista na tela (código, transportadora, hora,
