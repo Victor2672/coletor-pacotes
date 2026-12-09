@@ -225,6 +225,22 @@
     enviarFila(v.codigo);
   });
 
+  // Envio automático para leitor SEM Enter no fim: o leitor "digita" o código inteiro de uma vez,
+  // então se o campo parou de receber caracteres por AUTO_ENVIO_MS, o código terminou e a página envia.
+  // MIN_CHARS evita enviar um código pela metade se alguém digitar devagar à mão (o Enter continua valendo).
+  const AUTO_ENVIO_MS = 300;
+  const MIN_CHARS = 6;
+  let temporizador = null;
+  $('codigo').addEventListener('input', () => {
+    clearTimeout(temporizador);
+    temporizador = setTimeout(() => {
+      // Se o Enter chegou antes, o campo já foi limpo e não há nada a enviar.
+      if ($('codigo').value.trim().length >= MIN_CHARS) {
+        $('telaLeitura').dispatchEvent(new Event('submit', { cancelable: true }));
+      }
+    }, AUTO_ENVIO_MS);
+  });
+
   // Botão "Enviar tudo para a planilha": tenta esvaziar a fila agora.
   $('enviarTudo').addEventListener('click', async () => {
     if (!fila.tamanho()) mostrar('✓ Nada pendente: tudo já está na planilha', 'ok');

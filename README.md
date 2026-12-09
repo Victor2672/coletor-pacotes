@@ -40,6 +40,9 @@ leitor escreve o código + Enter
 
 Cada arquivo tem comentários explicando cada parte.
 
+**Quer entender e mexer sozinho?** Veja [`docs/GUIA-PARA-ENTENDER-E-MEXER.md`](docs/GUIA-PARA-ENTENDER-E-MEXER.md):
+onde está cada coisa, o que mudar para cada necessidade, como testar, publicar e o que significa cada erro.
+
 ## Como montar (uma vez)
 
 ### 1. Planilha
@@ -64,8 +67,12 @@ Cada arquivo tem comentários explicando cada parte.
 4. Abra no coletor: `https://<seu-usuario>.github.io/coletor-pacotes/`.
 
 ### 4. Coletor
-O leitor precisa estar em modo **teclado / "keyboard wedge"** com **sufixo Enter**
-(padrão na maioria dos coletores). O campo não abre o teclado da tela de propósito.
+O leitor precisa estar em modo **teclado / "keyboard wedge"** (o código aparece no campo).
+O campo não abre o teclado da tela de propósito.
+
+**Sufixo Enter é opcional:** se o leitor manda Enter, o envio é imediato; se não manda, a
+página envia sozinha quando o campo fica 0,3 s sem receber caracteres (códigos com 6 ou mais
+caracteres). Ajustável em `AUTO_ENVIO_MS` e `MIN_CHARS` no `index.html`.
 
 ## Testes
 ```bash
