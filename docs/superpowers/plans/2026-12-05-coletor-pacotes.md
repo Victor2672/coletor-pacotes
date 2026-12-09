@@ -1,5 +1,7 @@
 # Coletor de pacotes → Google Sheets — Implementation Plan
 
+> Plano **histórico** da primeira versão (4 colunas, sem lista, turno nem botão). O estado atual está no `README.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Página estática (GitHub Pages) para coletor Android: login, transportadora, leitura de código de barras, fila local e gravação no Google Sheets via Apps Script.

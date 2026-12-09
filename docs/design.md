@@ -1,5 +1,10 @@
 # Coletor de pacotes → Google Sheets (demo) — desenho
 
+> Este é o desenho **original** (05/12/2026). Depois dele entraram, a pedido do Victor: lista dos
+> últimos 50 pacotes, turno (T2 a partir das 15:00), hora do bipe e turno como colunas da planilha
+> (5 colunas), botão "Enviar tudo para a planilha", aviso verde "Código X foi bipado" e envio
+> automático para leitor sem Enter. O estado atual está no `README.md`.
+
 ## Por quê
 Demonstração para um analista: operador abre um link no coletor Android, faz login,
 escolhe a transportadora e escaneia pacotes; cada leitura aparece numa planilha do Google.
@@ -17,7 +22,7 @@ Produção (servidor/hospedagem definitiva) fica para depois.
 3. Fila: cada leitura entra numa fila no `localStorage` do coletor e é enviada em ordem
    ao Apps Script. Se a rede cair, fica guardada e reenvia ao voltar (não perde leitura).
 4. Apps Script (`Code.gs`, colado na planilha): confere usuário+PIN na aba `Usuarios`
-   e grava na aba `Leituras`: data/hora, login, transportadora, código.
+   e grava na aba `Leituras`: data/hora, login, transportadora, código (hoje: 5 colunas, com a hora do bipe e o turno).
 5. Retorno visual: **verde** "✓ enviado"; **vermelho** em erro (código vazio, repetido
    em seguida, login inválido, falha de envio — este último fica na fila e tenta de novo).
 

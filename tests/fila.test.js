@@ -1,3 +1,8 @@
+// Testes de fila.js (rodar: node --test tests/*.test.js).
+// Cada test('descrição', ...) descreve uma regra; se uma regra quebrar, o nome dela aparece no erro.
+// Cobrem: validar (vazio/repetido), a fila (ordem, persistência, queda de rede, PIN recusado,
+// envio concorrente, erro passageiro), remover em lote, turno (15:00) e histórico (limite de 50).
+// storageFalso() imita o localStorage em memória, para testar sem navegador.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validar, criarFila } = require('../fila.js');

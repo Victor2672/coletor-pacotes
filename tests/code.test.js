@@ -1,3 +1,7 @@
+// Testes de apps-script/Code.gs: só a função tratar(), que decide o que vira linha na planilha.
+// `usuarios` imita a aba "Usuarios" como o Google a entrega (cabeçalho + linhas, PIN pode ser número).
+// Cobrem: login certo/errado, campos obrigatórios, linha de 5 colunas (hora do bipe + turno) e
+// proteção contra hora/turno inválidos.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { tratar } = require('../apps-script/Code.gs');
